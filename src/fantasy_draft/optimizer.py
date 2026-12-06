@@ -129,6 +129,7 @@ def roster_fit(
 ) -> float:
     """How much terminal roster value rises if we draft `player` now vs. not."""
     others = [p for p in pool if p.id != player.id]
-    with_player = optimal_roster_value(roster + [player], others, settings, max(remaining_picks - 1, 0))
-    without = optimal_roster_value(roster, pool, settings, remaining_picks)
+    fill = greedy_fill if settings.fast_fit else optimal_roster_value
+    with_player = fill(roster + [player], others, settings, max(remaining_picks - 1, 0))
+    without = fill(roster, pool, settings, remaining_picks)
     return with_player - without

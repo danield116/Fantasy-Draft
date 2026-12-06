@@ -91,11 +91,19 @@ On the clock the engine:
 4. LPs only the top scarcity candidates (the slow step)
 5. Prints a board you still have to click
 
+## Backtesting
+
+Valid only if the draft never sees realized weekly stats. Projections + ADP pick the roster; injuries, byes, and busts score the season. Metrics are championship rate and playoff rate after optimal weekly lineups, not raw projected points. Details: [BACKTEST_AND_RL.md](BACKTEST_AND_RL.md).
+
+## Reinforcement learning
+
+VOR + Monte Carlo + LP is one-pick lookahead (milliseconds, correct on the clock). **Masked PPO** and **MCTS** extend the horizon across the whole draft: corner-turn leverage, opponent roster locks, and a terminal reward that is `1` for winning the league (`0` otherwise). MCTS uses the LP/greedy roster fill as its leaf heuristic. Neither belongs in the inner loop of a 15-second pick until you have calibrated `n_sims` / a trained weight file; both belong in the offline loop that tunes the copilot.
+
 ## What we are not doing (yet)
 
 | Approach | Verdict |
 | --- | --- |
-| Full stochastic DP over the rest of the draft | Correct in theory, too slow on a 60s clock |
+| Full stochastic DP over the rest of the draft | Correct in theory, too slow on a 60s clock — MCTS approximates it |
 | Assuming opponents also maximize VOR | Overfits; ADP + noise matches public rooms better |
 | Auction drafts | Same VOR, different clock (dollar values). Not in v0.1 |
 | Auto-submitting the pick to ESPN | Separate live-room transport, ToS risk. Copilot only |

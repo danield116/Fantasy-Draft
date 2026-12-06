@@ -19,7 +19,8 @@ def assign_values(players: list[Player], settings: LeagueSettings) -> None:
     draftable_n = settings.n_teams * settings.roster_size()
     ranked = sorted(players, key=lambda p: p.adp)
     pool = ranked[:draftable_n] if len(ranked) > draftable_n else ranked
-    cats = settings.categories
+    punt = set(settings.punt_categories)
+    cats = tuple(c for c in settings.categories if c not in punt)
     invert = set(settings.invert_categories)
 
     z: dict[str, dict[str, float]] = {p.id: {} for p in players}

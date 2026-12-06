@@ -23,6 +23,8 @@ class Player:
     expected_loss: float = 0.0
     roster_fit: float = 0.0
     score: float = 0.0
+    # Evaluation-only. Draft policies must not read this (look-ahead).
+    weekly_realized: list[float] = field(default_factory=list)
 
     def copy_scores(self) -> Player:
         return Player(
@@ -40,6 +42,7 @@ class Player:
             expected_loss=self.expected_loss,
             roster_fit=self.roster_fit,
             score=self.score,
+            weekly_realized=list(self.weekly_realized),
         )
 
 
@@ -51,10 +54,17 @@ class LeagueSettings:
     roster_slots: dict[str, int] = field(default_factory=dict)
     categories: tuple[str, ...] = ()
     invert_categories: tuple[str, ...] = ()
+    punt_categories: tuple[str, ...] = ()
     snake: bool = True
-    fit_weight: float = 0.35
+    fit_weight: float = 0.25
+    fp_weight: float = 1.0
+    vor_weight: float = 0.0
     adp_noise: float = 4.0
     n_sims: int = 800
+    fast_fit: bool = False
+    n_regular_weeks: int = 16
+    n_playoff_weeks: int = 3
+    playoff_teams: int = 6
 
     def starting_slots(self) -> list[str]:
         slots: list[str] = []
@@ -84,3 +94,12 @@ class DraftState:
     drafted_ids: set[str] = field(default_factory=set)
     user_roster_ids: list[str] = field(default_factory=list)
     rosters: dict[int, list[str]] = field(default_factory=dict)
+
+    def copy(self) -> "DraftState":
+        return DraftState(
+            pick_number=self.pick_number,
+            user_slot=self.user_slot,
+            drafted_ids=set(self.drafted_ids),
+            user_roster_ids=list(self.user_roster_ids),
+            rosters={slot: list(ids) for slot, ids in self.rosters.items()},
+        )

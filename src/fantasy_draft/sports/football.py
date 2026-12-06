@@ -33,6 +33,9 @@ def FOOTBALL_SETTINGS(n_teams: int = 12, scoring: Scoring = "points") -> LeagueS
         roster_slots=dict(DEFAULT_SLOTS),
         categories=(),
         invert_categories=(),
+        n_regular_weeks=14,
+        n_playoff_weeks=3,
+        playoff_teams=6,
     )
 
 

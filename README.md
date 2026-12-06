@@ -57,6 +57,42 @@ fantasy-draft mock --sport football --slot 4
 
 `--interactive` pauses on your pick so you can choose among the printed recommendations.
 
+## Real NBA data (archive zip + Hashtag ADP)
+
+A CSV **does** help — two of them, with a hard wall between them:
+
+1. **Hashtag ADP (preseason)** — who the room will take, and in what order
+2. **Box scores (historical)** — who actually scored, by week, used only to *grade* a draft
+
+The thing you are maximizing is **starting-lineup fantasy points**, not “being pick 1.” Pick 1 still helps because Jokic is gone by pick 12; that is an availability constraint, not the objective.
+
+```powershell
+fantasy-draft ingest --zip "archive (3).zip" --adp-pdf "Fantasy Basketball ADP Data _ Hashtag Basketball.pdf"
+fantasy-draft calibrate --season 2025 --n 12 --slot 5
+fantasy-draft backtest --season 2026 --policy hybrid --compare adp,vor --n 40 --slot 3
+fantasy-draft board --season 2026 --slot 3
+```
+
+## Backtest (no look-ahead)
+
+Drafts use projections + ADP only. After the draft, weekly realized points fill lineups, then H2H + playoffs. The scoreboard is championship rate and playoff rate.
+
+```powershell
+fantasy-draft backtest --policy hybrid --compare adp,vor --n 40 --teams 8 --slot 3
+```
+
+Historical CSV schema and opponent mixes: [docs/BACKTEST_AND_RL.md](docs/BACKTEST_AND_RL.md).
+
+## RL (masked PPO + MCTS)
+
+The hybrid engine is one-pick lookahead. Masked PPO learns a policy over the top-12 VOR candidates with a terminal **championship** reward. MCTS rolls out noisy-ADP opponents and scores leaves with the LP/greedy roster fill.
+
+```powershell
+fantasy-draft train-rl --episodes 80 --out artifacts/ppo.npz
+fantasy-draft backtest --policy ppo --compare hybrid,adp --n 40
+fantasy-draft backtest --policy mcts --n 20
+```
+
 ## ESPN (optional)
 
 Copy `.env.example` to `.env` and add league id, season, and for private leagues the `SWID` / `espn_s2` cookies from a logged-in browser.
@@ -79,13 +115,14 @@ fantasy-draft watch --slot 3
 | `src/fantasy_draft/engine.py` | Combined score |
 | `src/fantasy_draft/espn.py` | Unofficial REST, read-only |
 | `src/fantasy_draft/sample_data.py` | Synthetic board so the engine runs today |
+| `src/fantasy_draft/backtest.py` | Championship / playoff backtest |
+| `src/fantasy_draft/rl/` | Masked PPO env + MCTS |
 
 Sample NBA/NFL names in the head of the board are labels on a **synthetic** talent curve, not a projection model. Swap in Basketball Monster / Hashtag / FantasyPros later by mapping onto `Player.projected_points` / `Player.stats` / `Player.adp`.
 
 ## Roadmap
 
-- [ ] Plug in a real projection CSV (Hashtag / Basketball Monster / FantasyPros)
+- [ ] Plug in a real projection + weekly-scoring CSV for a historical season
 - [ ] Verify `mDraftDetail` on an ESPN mock draft before season
 - [ ] Auction dollar values (same VOR, different clock)
-- [ ] Opponent-need model (rooms that stack PG early)
 - [ ] Optional browser observer if live REST stays stale — still no auto-pick

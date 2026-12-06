@@ -38,6 +38,9 @@ def BASKETBALL_SETTINGS(n_teams: int = 12, scoring: Scoring = "points") -> Leagu
         roster_slots=dict(DEFAULT_SLOTS),
         categories=NINE_CAT,
         invert_categories=("tov",),
+        n_regular_weeks=16,
+        n_playoff_weeks=3,
+        playoff_teams=6,
     )
 
 

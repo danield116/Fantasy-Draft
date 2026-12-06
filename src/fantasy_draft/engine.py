@@ -58,7 +58,12 @@ class DraftEngine:
             )
 
         for player in remaining:
-            player.score = player.expected_loss + self.settings.fit_weight * player.roster_fit
+            fp_loss = player.projected_points * (1.0 - player.p_available_next)
+            player.score = (
+                self.settings.fp_weight * fp_loss
+                + self.settings.vor_weight * player.expected_loss
+                + self.settings.fit_weight * player.roster_fit
+            )
 
         top = sorted(remaining, key=lambda p: p.score, reverse=True)[:n]
         recs: list[Recommendation] = []
@@ -76,6 +81,10 @@ class DraftEngine:
             )
         return recs
 
+    def pick(self, state: DraftState, rng: np.random.Generator | None = None) -> Player | None:
+        recs = self.recommend(state, n=1, rng=rng)
+        return recs[0].player if recs else None
+
 
 def recommend(
     players: list[Player],
@@ -89,10 +98,10 @@ def recommend(
 
 def _reason(player: Player) -> str:
     gone = 1.0 - player.p_available_next
-    if gone >= 0.7 and player.vor > 0:
-        return f"High VOR and likely gone next ({gone:.0%}); take now."
+    if gone >= 0.7 and player.projected_points > 0:
+        return f"High projected FP and likely gone next ({gone:.0%}); take now."
     if player.p_available_next >= 0.75:
         return f"Likely available next pick ({player.p_available_next:.0%}); weaker reach."
     if player.roster_fit > 0.5:
-        return "Best remaining roster construction fit."
-    return "Best expected-loss / roster-fit blend."
+        return "Best remaining lineup-FP fit."
+    return "Best expected fantasy-point loss, with a scarcity/fit tie-break."
